@@ -24,6 +24,7 @@ files that any web host can serve.
 - Find each song's tempo, change it without changing the pitch, and shift the key
 - Match a song to the mashup's tempo, and snap songs, cuts and trims to the beat
 - Auto mashup: arranges the loaded songs into a mashup you can keep editing
+- Export the mashup as MP3, WAV or FLAC, and as M4A or OGG where the browser can write them
 - Undo and redo
 
 | Key | Action |
@@ -63,6 +64,10 @@ Choices worth knowing about:
   songs can't be separated into voice and instruments.
 - **Waveforms.** Drawn from a small summary of each song, and only for the part on screen.
 - **Limiter.** Loud songs added together would distort, so the mix passes through a limiter.
+- **Export.** `src/audio/mixdown.ts` plays the project into memory with the same scheduling code as
+  playback, so the file matches what you hear. If a peak is still too loud for a file, the whole mix
+  is turned down slightly. [Mediabunny](https://mediabunny.dev) (MPL-2.0) then writes the file, using
+  its builds of LAME for MP3 (LGPL) and libFLAC for FLAC. They are only downloaded when exporting.
 
 ## Songs and copyright
 

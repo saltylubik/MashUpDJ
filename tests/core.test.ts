@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { DETECT_RATE, detectBeats, type Beats } from '../src/audio/beats'
+import { lowerPeaks } from '../src/audio/mixdown'
 import { computePeaks, readPeaks } from '../src/audio/peaks'
 import { PHRASE_BEATS, type Phrase } from '../src/audio/songMap'
 import { fadeLevel, fadePoints, planClip } from '../src/audio/schedule'
@@ -18,6 +19,7 @@ import {
   updateTrack,
 } from '../src/state/project'
 import { commit, getProject, reachableSources, redo, undo } from '../src/state/store'
+import { canExport, mashupName } from '../src/state/runExport'
 import { inTempo, matchingSpeed, setSongBpm, setSpeed, setTempo, snapStart } from '../src/state/tempo'
 import type { Source } from '../src/state/types'
 import { formatTime, rulerStep } from '../src/ui/format'
@@ -377,5 +379,37 @@ describe('auto mashup', () => {
     const idea = arrange(songs).find((a) => a.base === songs[0])!
     expect(applyArrangement(project, idea).tracks.map((t) => t.muted)).toEqual([false, false, idea.tracks.length < 3])
     expect(arrange(songs.slice(0, 1))).toEqual([])
+  })
+})
+
+describe('export', () => {
+  const loaded = () => {
+    let project = addTrack(emptyProject())
+    project = placeSource(project, project.tracks[0].id, song('One: a/b', 10))
+    return placeSource(project, project.tracks[1].id, song('Two', 10))
+  }
+
+  it('names the file after the songs that are heard', () => {
+    const project = loaded()
+    expect(mashupName(project)).toBe('One- a-b + Two (mashup)')
+    expect(mashupName(updateTrack(project, project.tracks[0].id, { muted: true }))).toBe('Two (mashup)')
+  })
+
+  it('needs something to be heard', () => {
+    expect(canExport(emptyProject())).toBe(false)
+    expect(canExport(loaded())).toBe(true)
+    const project = loaded()
+    expect(canExport(project.tracks.reduce((p, t) => updateTrack(p, t.id, { muted: true }), project))).toBe(false)
+  })
+
+  it('turns down a mix that is too loud, and leaves others alone', () => {
+    const loud = [Float32Array.of(0.5, -1.94), Float32Array.of(0.97, 0)]
+    lowerPeaks(loud)
+    expect(loud[0][0]).toBeCloseTo(0.25)
+    expect(loud[0][1]).toBeCloseTo(-0.97)
+    expect(loud[1][0]).toBeCloseTo(0.485)
+    const quiet = [Float32Array.of(0.5, -0.2)]
+    lowerPeaks(quiet)
+    expect(quiet[0]).toEqual(Float32Array.of(0.5, -0.2))
   })
 })

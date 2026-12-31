@@ -42,13 +42,13 @@ export function onAudioReady(listener: () => void) {
   }
 }
 
-export function useStretchStatus(track: Track): StretchStatus {
-  return useSyncExternalStore(onAudioReady, () => {
-    const wanted = copiesFor(track)
-    if (wanted.some(({ key }) => failed.has(key))) return 'failed'
-    return wanted.every(({ key }) => copies.has(key)) ? 'ready' : 'working'
-  })
+export function stretchStatus(track: Track): StretchStatus {
+  const wanted = copiesFor(track)
+  if (wanted.some(({ key }) => failed.has(key))) return 'failed'
+  return wanted.every(({ key }) => copies.has(key)) ? 'ready' : 'working'
 }
+
+export const useStretchStatus = (track: Track) => useSyncExternalStore(onAudioReady, () => stretchStatus(track))
 
 const allWanted = () => getProject().tracks.flatMap(copiesFor)
 

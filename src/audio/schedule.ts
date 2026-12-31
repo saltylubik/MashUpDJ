@@ -59,7 +59,7 @@ export function fadePoints(clip: Clip, from: number): { time: number; level: num
     .map((time) => ({ time, level: fadeLevel(clip, time) }))
 }
 
-/** Works on a live or an offline context, so export can later reuse exactly this code. */
+/** Works on a live or an offline context, so an exported file sounds the same as playback. */
 export function startClip(
   context: BaseAudioContext,
   buffer: AudioBuffer,
