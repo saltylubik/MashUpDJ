@@ -2,6 +2,8 @@
 
 A web app for layering songs into mashups. Everything runs in the browser: songs are never uploaded.
 
+Try it at **https://saltylubik.github.io/MashUpDJ/**
+
 ## Run it
 
 Needs [Node.js](https://nodejs.org) 22.12 or newer.
@@ -12,7 +14,8 @@ npm run dev     # starts the app at http://localhost:5173
 ```
 
 `npm test` runs the tests. `npm run build` makes the finished site in `dist/`, a folder of plain
-files that any web host can serve.
+files that any web host can serve. Every change to `main` is tested and published to GitHub Pages by
+`.github/workflows/publish.yml`.
 
 ## What works today
 

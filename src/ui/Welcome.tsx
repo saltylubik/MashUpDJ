@@ -38,6 +38,9 @@ export function Welcome({ trackId }: { trackId: string }) {
           Choose songs
         </button>
         <p className="muted small">Then press Auto mashup, or arrange them yourself. Songs stay on your computer.</p>
+        <p className="muted small">
+          <a href="./licenses/index.html">Open source licences</a>
+        </p>
         <FileInput ref={input} label="Songs" onFiles={load} />
       </div>
     </div>
