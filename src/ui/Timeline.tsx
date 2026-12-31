@@ -7,10 +7,12 @@ import { useProject } from '../state/store'
 import { snapTime } from '../state/tempo'
 import { BeatGrid } from './BeatGrid'
 import { formatTime, rulerStep } from './format'
+import { Slider } from './Slider'
 import { TrackRow } from './TrackRow'
 import { useFrame } from './useFrame'
 import { TILE_WIDTH } from './Waveform'
-import { clampZoom } from './zoom'
+import { Welcome } from './Welcome'
+import { clampZoom, MAX_ZOOM, MIN_ZOOM } from './zoom'
 
 /** Must match --header-width in styles.css. */
 const HEADER_WIDTH = 260
@@ -23,6 +25,8 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
   const lastPlayheadX = useRef(0)
   const [visible, setVisible] = useState({ from: 0, to: 4 * TILE_WIDTH })
   const [viewWidth, setViewWidth] = useState(1000)
+
+  const empty = projectDuration(tracks) === 0
 
   // Room after the last clip, so there is always somewhere to drag a song to.
   const width = Math.max(viewWidth, (projectDuration(tracks) + 60) * zoom)
@@ -99,7 +103,19 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
     <div className="timeline" ref={scroller}>
       <div className="timeline-content" style={{ width: HEADER_WIDTH + width }}>
         <div className="ruler-row">
-          <div className="ruler-corner" />
+          <div className="ruler-corner">
+            <label className="zoom">
+              Zoom
+              <Slider
+                label="Zoom"
+                min={Math.log(MIN_ZOOM)}
+                max={Math.log(MAX_ZOOM)}
+                step={0.01}
+                value={Math.log(zoom)}
+                onChange={(value) => onZoom(clampZoom(Math.exp(value)))}
+              />
+            </label>
+          </div>
           <div className="ruler" style={{ width }} onPointerDown={seekTo} data-testid="ruler">
             {Array.from({ length: markCount }, (_, i) => (firstMark + i) * step).map((time) => (
               <span key={time} className="ruler-mark" style={{ left: time * zoom }}>
@@ -123,8 +139,9 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
           />
         ))}
         <div className="below-headers" />
+        {empty && tracks.length === 1 && <Welcome trackId={tracks[0].id} />}
         <div className="playhead-area">
-          {projectDuration(tracks) > 0 && (
+          {!empty && (
             <BeatGrid tempo={tempo} zoom={zoom} visibleFrom={visible.from} visibleTo={Math.min(visible.to, width)} />
           )}
           <div className="playhead" ref={playhead} data-testid="playhead" />

@@ -7,11 +7,11 @@ import { commit, redo, undo, useCanRedo, useCanUndo, useProject } from '../state
 import { MAX_TEMPO, MIN_TEMPO, setTempo } from '../state/tempo'
 import { ExportDialog } from './ExportDialog'
 import { formatTime } from './format'
+import { Icon } from './Icon'
 import { NumberField } from './NumberField'
 import { useFrame } from './useFrame'
-import { clampZoom, MAX_ZOOM, MIN_ZOOM } from './zoom'
 
-export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
+export function Transport() {
   const playing = useSyncExternalStore(engine.subscribe, engine.isPlaying)
   const project = useProject()
   const { tracks, tempo } = project
@@ -29,12 +29,19 @@ export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: numbe
 
   return (
     <header className="transport">
-      <h1 className="brand">MashUpDJ</h1>
+      <h1 className="brand">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" />
+          <path d="M9 13v6M14 8v16M19 11v10M24 14v4" />
+        </svg>
+        MashUpDJ
+      </h1>
       <div className="transport-main">
-        <button className="button" onClick={() => engine.seek(0)} aria-label="Back to start" title="Back to start">
-          ⏮
+        <button className="button square" onClick={() => engine.seek(0)} aria-label="Back to start" title="Back to start">
+          <Icon name="start" />
         </button>
-        <button className="button play" onClick={() => engine.toggle()} disabled={duration === 0}>
+        <button className="button primary play" onClick={() => engine.toggle()} disabled={duration === 0}>
+          <Icon name={playing ? 'pause' : 'play'} />
           {playing ? 'Pause' : 'Play'}
         </button>
         <div className="clock">
@@ -58,13 +65,14 @@ export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: numbe
           onClick={toggleSnapping}
           title="Line up songs, cuts and trims with the beat"
         >
+          <Icon name="snap" />
           Snap to beat
         </button>
-        <button className="button" onClick={undo} disabled={!canUndo} title="Undo (⌘Z or Ctrl+Z)">
-          Undo
+        <button className="button square" aria-label="Undo" onClick={undo} disabled={!canUndo} title="Undo (⌘Z or Ctrl+Z)">
+          <Icon name="undo" />
         </button>
-        <button className="button" onClick={redo} disabled={!canRedo} title="Redo (⇧⌘Z or Ctrl+Y)">
-          Redo
+        <button className="button square" aria-label="Redo" onClick={redo} disabled={!canRedo} title="Redo (⇧⌘Z or Ctrl+Y)">
+          <Icon name="redo" />
         </button>
         <button
           className="button"
@@ -75,21 +83,11 @@ export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: numbe
           disabled={!canExport(project)}
           title="Save the mashup as an audio file"
         >
+          <Icon name="export" />
           Export
         </button>
         {exporting && <ExportDialog onClose={() => setExporting(false)} />}
       </div>
-      <label className="zoom">
-        Zoom
-        <input
-          type="range"
-          min={Math.log(MIN_ZOOM)}
-          max={Math.log(MAX_ZOOM)}
-          step={0.01}
-          value={Math.log(zoom)}
-          onChange={(e) => onZoom(clampZoom(Math.exp(Number(e.target.value))))}
-        />
-      </label>
     </header>
   )
 }

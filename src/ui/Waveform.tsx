@@ -15,13 +15,14 @@ interface Props {
   skipped: number
   zoom: number
   speed: number
+  color: string
   /** The part of the clip in view. */
   visibleFrom: number
   visibleTo: number
 }
 
 /** Tiles belong to the song, not the clip, so trimming slides them and never redraws them. */
-export function Waveform({ peaks, songWidth, skipped, zoom, speed, visibleFrom, visibleTo }: Props) {
+export function Waveform({ peaks, songWidth, skipped, zoom, speed, color, visibleFrom, visibleTo }: Props) {
   const first = Math.floor((skipped + visibleFrom) / TILE_WIDTH)
   const last = Math.ceil(Math.min(songWidth, skipped + visibleTo) / TILE_WIDTH)
   const tiles = []
@@ -34,6 +35,7 @@ export function Waveform({ peaks, songWidth, skipped, zoom, speed, visibleFrom, 
         width={Math.min(TILE_WIDTH, Math.ceil(songWidth - i * TILE_WIDTH))}
         zoom={zoom / speed}
         left={i * TILE_WIDTH}
+        color={color}
       />,
     )
   }
@@ -51,9 +53,10 @@ interface TileProps {
   width: number
   /** Pixels per second of the original song. */
   zoom: number
+  color: string
 }
 
-const Tile = memo(function Tile({ peaks, startTime, left, width, zoom }: TileProps) {
+const Tile = memo(function Tile({ peaks, startTime, left, width, zoom, color }: TileProps) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useLayoutEffect(() => {
@@ -64,7 +67,7 @@ const Tile = memo(function Tile({ peaks, startTime, left, width, zoom }: TilePro
     const context = canvas.getContext('2d')!
     const values = readPeaks(peaks, startTime, 1 / (zoom * ratio), canvas.width)
     const middle = canvas.height / 2
-    context.fillStyle = '#b9b0ff'
+    context.fillStyle = color
     context.beginPath()
     for (let x = 0; x < canvas.width; x++) {
       const top = middle - values[x * 2 + 1] * middle
@@ -72,7 +75,7 @@ const Tile = memo(function Tile({ peaks, startTime, left, width, zoom }: TilePro
       context.rect(x, top, 1, Math.max(1, bottom - top))
     }
     context.fill()
-  }, [peaks, startTime, width, zoom])
+  }, [peaks, startTime, width, zoom, color])
 
   return <canvas ref={ref} className="tile" style={{ left, width, height: HEIGHT }} />
 })

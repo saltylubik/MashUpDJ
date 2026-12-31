@@ -5,6 +5,7 @@ import { deleteSelected, splitAtPlayhead, useSelectedClipId } from '../state/sel
 import { commit, useProject } from '../state/store'
 import { MAX_TEMPO, MIN_TEMPO, setSongBpm } from '../state/tempo'
 import type { Clip, Source } from '../state/types'
+import { Icon } from './Icon'
 import { NumberField } from './NumberField'
 
 export function EditBar() {
@@ -15,46 +16,54 @@ export function EditBar() {
 
   return (
     <footer className="footer">
-      <button className="button" onClick={() => commit(addTrack)}>
-        + Add track
-      </button>
-      <button
-        className="button auto"
-        onClick={() => void autoMash()}
-        disabled={!possible || auto?.working}
-        title={possible ? 'Arrange your songs into a mashup you can keep editing' : 'Load songs on two tracks first'}
-      >
-        Auto mashup
-      </button>
-      <button
-        className="button"
-        onClick={splitAtPlayhead}
-        disabled={projectDuration(project.tracks) === 0}
-        title="Cut at the playhead (S)"
-      >
-        Split
-      </button>
-      <button className="button" onClick={deleteSelected} disabled={!clip} title="Delete the selected piece (Delete)">
-        Delete
-      </button>
-      {auto && (auto.working || !clip) && (
-        <div className="notice" role="status">
-          {auto.message}
-          {!auto.working && (
-            <button className="icon-button" onClick={dismissAutoMash} aria-label="Dismiss message">
-              ✕
-            </button>
-          )}
-        </div>
-      )}
-      {clip ? (
-        <SelectedClip key={clip.id} clip={clip} source={project.sources[clip.sourceId]} />
-      ) : auto ? null : (
-        <span className="hint">
-          Click a song to select it and place the playhead, then press S to split. Drag its edges to trim, or its top
-          corners to fade.
-        </span>
-      )}
+      <div className="actions">
+        <button className="button" onClick={() => commit(addTrack)}>
+          <Icon name="plus" />
+          Add track
+        </button>
+        <button
+          className="button primary"
+          onClick={() => void autoMash()}
+          disabled={!possible || auto?.working}
+          title={possible ? 'Arrange your songs into a mashup you can keep editing' : 'Load songs on two tracks first'}
+        >
+          <Icon name="sparkle" />
+          Auto mashup
+        </button>
+        <button
+          className="button"
+          onClick={splitAtPlayhead}
+          disabled={projectDuration(project.tracks) === 0}
+          title="Cut at the playhead (S)"
+        >
+          <Icon name="split" />
+          Split
+        </button>
+        <button className="button" onClick={deleteSelected} disabled={!clip} title="Delete the selected piece (Delete)">
+          <Icon name="trash" />
+          Delete
+        </button>
+      </div>
+      <div className="details">
+        {auto && (auto.working || !clip) && (
+          <div className="notice" role="status">
+            {auto.message}
+            {!auto.working && (
+              <button className="icon-button" onClick={dismissAutoMash} aria-label="Dismiss message">
+                <Icon name="close" />
+              </button>
+            )}
+          </div>
+        )}
+        {clip ? (
+          <SelectedClip key={clip.id} clip={clip} source={project.sources[clip.sourceId]} />
+        ) : auto ? null : (
+          <span className="hint">
+            Click a song to select it and place the playhead, then press S to split. Drag its edges to trim, or its top
+            corners to fade.
+          </span>
+        )}
+      </div>
     </footer>
   )
 }

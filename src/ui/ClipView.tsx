@@ -9,6 +9,7 @@ import { commit } from '../state/store'
 import { snapStart, snapTime } from '../state/tempo'
 import type { Clip, Source, Track } from '../state/types'
 import { formatTime } from './format'
+import { trackColor } from './trackColor'
 import { Waveform } from './Waveform'
 
 interface Props {
@@ -118,6 +119,7 @@ export function ClipView(props: Props) {
         skipped={clip.offset * zoom}
         zoom={zoom}
         speed={track.speed}
+        color={trackColor(track.name)}
         visibleFrom={Math.max(0, visibleFrom - left)}
         visibleTo={Math.min(width, visibleTo - left)}
       />

@@ -56,7 +56,7 @@ export function App() {
 
   return (
     <div className="app">
-      <Transport zoom={zoom} onZoom={setZoom} />
+      <Transport />
       <Timeline zoom={zoom} onZoom={setZoom} />
       <EditBar />
     </div>

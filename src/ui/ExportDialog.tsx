@@ -45,7 +45,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         <button className="button" onClick={() => (working ? cancelExport() : dialog.current!.close())}>
           {working ? 'Cancel' : 'Close'}
         </button>
-        <button className="button play" disabled={working} onClick={() => void exportMashup(format)}>
+        <button className="button primary" disabled={working} onClick={() => void exportMashup(format)}>
           Export
         </button>
       </div>

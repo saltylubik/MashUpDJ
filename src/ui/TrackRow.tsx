@@ -1,4 +1,4 @@
-import { memo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
+import { memo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from 'react'
 import { engine } from '../audio/engine'
 import { useStretchStatus } from '../audio/stretch'
 import { loadFiles, setLoadStatus, useLoadStatus } from '../state/loadFile'
@@ -9,7 +9,11 @@ import { commit } from '../state/store'
 import { inTempo, matchingSpeed, MAX_TEMPO, MIN_TEMPO, setSpeed, snapTime, trackSource } from '../state/tempo'
 import type { Source, Track } from '../state/types'
 import { ClipView } from './ClipView'
+import { FileInput } from './FileInput'
+import { Icon } from './Icon'
 import { NumberField } from './NumberField'
+import { Slider } from './Slider'
+import { trackColor } from './trackColor'
 
 interface Props {
   track: Track
@@ -57,6 +61,7 @@ export const TrackRow = memo(function TrackRow(props: Props) {
   return (
     <section
       className={dropping ? 'track dropping' : 'track'}
+      style={{ '--track': trackColor(track.name) } as CSSProperties}
       aria-label={track.name}
       onDragOver={(event) => {
         event.preventDefault()
@@ -76,20 +81,18 @@ export const TrackRow = memo(function TrackRow(props: Props) {
             aria-label={`Remove ${track.name}`}
             title="Remove track"
           >
-            ✕
+            <Icon name="close" />
           </button>
         </div>
         <label className="volume">
           <span>Volume</span>
-          <input
-            type="range"
+          <Slider
+            label={`${track.name} volume`}
             min={0}
             max={100}
             value={Math.round(track.volume * 100)}
-            aria-label={`${track.name} volume`}
-            onChange={(e) => {
-              const volume = Number(e.target.value) / 100
-              commit((p) => updateTrack(p, track.id, { volume }), `volume ${track.id}`)
+            onChange={(percent) => {
+              commit((p) => updateTrack(p, track.id, { volume: percent / 100 }), `volume ${track.id}`)
             }}
           />
           <output>{Math.round(track.volume * 100)}%</output>
@@ -115,18 +118,7 @@ export const TrackRow = memo(function TrackRow(props: Props) {
             Solo
           </button>
         </div>
-        <input
-          ref={fileInput}
-          type="file"
-          accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.opus"
-          multiple
-          hidden
-          aria-label={`${track.name} file`}
-          onChange={(event) => {
-            loadFiles(track.id, [...(event.target.files ?? [])])
-            event.target.value = '' // lets the same file be picked again
-          }}
-        />
+        <FileInput ref={fileInput} label={`${track.name} file`} onFiles={(files) => loadFiles(track.id, files)} />
       </div>
 
       <div className={audible ? 'lane' : 'lane silent'} style={{ width }} onPointerDown={onLanePointerDown}>
@@ -154,7 +146,7 @@ export const TrackRow = memo(function TrackRow(props: Props) {
                     onClick={() => setLoadStatus(track.id, null)}
                     aria-label="Dismiss message"
                   >
-                    ✕
+                    <Icon name="close" />
                   </button>
                 )}
               </>
@@ -203,21 +195,21 @@ function TempoAndKey({ track, source, tempo }: { track: Track; source: Source | 
       )}
       <span className="key">Key</span>
       <button
-        className="toggle"
+        className="toggle square"
         aria-label={`Lower ${track.name} key`}
         disabled={!source || track.semitones <= -12}
         onClick={() => shift(-1)}
       >
-        −
+        <Icon name="minus" />
       </button>
       <output title="Semitones">{track.semitones > 0 ? `+${track.semitones}` : track.semitones}</output>
       <button
-        className="toggle"
+        className="toggle square"
         aria-label={`Raise ${track.name} key`}
         disabled={!source || track.semitones >= 12}
         onClick={() => shift(1)}
       >
-        +
+        <Icon name="plus" />
       </button>
     </div>
   )
