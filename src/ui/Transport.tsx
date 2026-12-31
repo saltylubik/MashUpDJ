@@ -57,7 +57,12 @@ export function Transport() {
         <button className="button square" onClick={() => engine.seek(0)} aria-label="Back to start" title="Back to start">
           <Icon name="start" />
         </button>
-        <button className="button primary play" onClick={() => engine.toggle()} disabled={duration === 0}>
+        <button
+          className="button primary play"
+          data-tour="play"
+          onClick={() => engine.toggle()}
+          disabled={duration === 0}
+        >
           <Icon name={playing ? 'pause' : 'play'} />
           {playing ? 'Pause' : 'Play'}
         </button>
@@ -93,6 +98,7 @@ export function Transport() {
         </button>
         <button
           className="button"
+          data-tour="export"
           onClick={() => {
             engine.pause()
             setExporting(true)

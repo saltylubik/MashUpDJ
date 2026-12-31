@@ -104,6 +104,9 @@ export function ProjectsDialog({ onClose }: { onClose: () => void }) {
         {busy || message || (saveFailed && 'The latest changes couldn’t be saved. Your browser may be out of space.')}
       </div>
       <div className="dialog-actions">
+        <a className="muted small" href="./licenses/index.html" target="_blank">
+          Credits and licences
+        </a>
         <button className="button" onClick={closeDialog}>
           Close
         </button>

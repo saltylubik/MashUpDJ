@@ -30,6 +30,7 @@ files that any web host can serve. Every change to `main` is tested and publishe
 - Export the mashup as MP3, WAV or FLAC, and as M4A or OGG where the browser can write them
 - Saves mashups in the browser as you work, and brings the last one back
 - Undo and redo
+- A demo mashup with a short tour, only downloaded when someone opens it
 
 | Key | Action |
 | --- | --- |
@@ -79,4 +80,6 @@ Choices worth knowing about:
 
 ## Songs and copyright
 
-`demo-input/` and audio files are ignored by git, because this repository is public.
+This repository is public, so git ignores `demo-input/` and audio files. The exceptions are the openly
+licensed songs in `public/demo/` and `songs/`. Their credits are in [songs/README.md](songs/README.md), and
+those of the demo also in the app.

@@ -23,6 +23,7 @@ export function EditBar() {
         </button>
         <button
           className="button primary"
+          data-tour="auto"
           onClick={() => void autoMash()}
           disabled={!possible || auto?.working}
           title={possible ? 'Arrange your songs into a mashup you can keep editing' : 'Load songs on two tracks first'}

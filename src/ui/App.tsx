@@ -5,6 +5,7 @@ import { useStarting } from '../state/savedProjects'
 import { redo, undo } from '../state/store'
 import { EditBar } from './EditBar'
 import { Timeline } from './Timeline'
+import { Tour } from './Tour'
 import { Transport } from './Transport'
 
 function onKeyDown(event: KeyboardEvent) {
@@ -69,6 +70,7 @@ export function App() {
       <Transport />
       <Timeline zoom={zoom} onZoom={setZoom} />
       <EditBar />
+      <Tour />
     </div>
   )
 }

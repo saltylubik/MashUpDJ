@@ -13,3 +13,6 @@ demo-input/
 *.flac
 *.ogg
 *.opus
+# Openly licensed songs, credited in songs/README.md.
+!public/demo/*.mp3
+!songs/*.mp3

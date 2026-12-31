@@ -170,7 +170,7 @@ function TempoAndKey({ track, source, tempo }: { track: Track; source: Source | 
   const shift = (by: number) => commit((p) => updateTrack(p, track.id, { semitones: track.semitones + by }))
 
   return (
-    <div className="tempo-key">
+    <div className="tempo-key" data-tour={track.speed !== 1 ? 'tempo-key' : undefined}>
       <NumberField
         label={`${track.name} tempo, BPM`}
         value={bpm ? bpm * track.speed : NaN}

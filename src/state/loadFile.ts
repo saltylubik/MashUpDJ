@@ -69,11 +69,12 @@ function loadOntoTrack(trackId: string, file: File) {
   })
 }
 
-/** The first file goes on the given track; each further file gets a new track. */
-export function loadFiles(trackId: string, files: File[]) {
+/** The first file goes on the given track; each further file gets a new track. Resolves when all are done. */
+export function loadFiles(trackId: string, files: File[]): Promise<void> {
   files.forEach((file, index) => {
     if (index === 0) return loadOntoTrack(trackId, file)
     commit(addTrack)
     loadOntoTrack(getProject().tracks.at(-1)!.id, file)
   })
+  return queue
 }

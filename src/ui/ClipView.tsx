@@ -101,6 +101,7 @@ export function ClipView(props: Props) {
 
   return (
     <div
+      data-tour="clip"
       className={`clip ${selected ? 'selected' : ''} ${draft ? 'dragging' : ''}`}
       style={{ transform: `translateX(${left}px)`, width }}
       tabIndex={0}

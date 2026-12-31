@@ -3,6 +3,7 @@ import { decodeAudio, getFile, keepAudio } from '../audio/sources'
 import { createStore } from './createStore'
 import { listProjects, readProject, removeProject, writeProject, type SavedProject } from './database'
 import { emptyProject } from './project'
+import { dismissAutoMash } from './runAutoMash'
 import { selectClip } from './selection'
 import { getProject, openProject, subscribe } from './store'
 import type { Project, Source } from './types'
@@ -114,6 +115,7 @@ function show(id: string, release: () => void, project: Project, title: string |
   engine.pause()
   engine.seek(0)
   selectClip(null)
+  dismissAutoMash()
   current.release()
   current = { id, release }
   written = project

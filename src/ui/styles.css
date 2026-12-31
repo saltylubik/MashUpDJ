@@ -162,6 +162,7 @@ input[type='range']::-moz-range-thumb { width: var(--thumb); height: var(--thumb
 .welcome-icon .icon { width: 26px; height: 26px; stroke-width: 1.2; }
 .welcome h2 { margin: 16px 0 4px; font-size: 19px; }
 .welcome p { margin: 0 0 18px; text-wrap: balance; }
+.welcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .welcome p[role='alert'] { margin: 16px 0 0; color: var(--danger); }
 .welcome p.small { margin: 16px 0 0; }
 
@@ -198,4 +199,16 @@ input[type='range']::-moz-range-thumb { width: var(--thumb); height: var(--thumb
 .formats:disabled { opacity: 0.5; }
 .dialog-status { min-height: 48px; padding: 12px 0; overflow-wrap: anywhere; }
 .dialog-status progress { display: block; width: 100%; margin-top: 6px; accent-color: var(--accent); }
-.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.dialog-actions { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.dialog-actions a { margin-right: auto; }
+
+/* Tour of the demo */
+
+.tour-ring { position: fixed; top: 0; left: 0; z-index: 5; border: 2px solid var(--accent-text); border-radius: 11px; pointer-events: none; }
+.tour { position: fixed; top: 0; left: 0; z-index: 6; width: min(340px, calc(100vw - 24px)); padding: 16px 18px; border: 1px solid #454a5c; border-radius: 14px; background: var(--panel); box-shadow: 0 16px 48px rgb(0 0 0 / 60%); animation: appear 0.15s ease-out; }
+.tour:focus-visible { outline: none; }
+.tour h2 { margin: 0 0 4px; font-size: 16px; }
+.tour p { margin: 0 0 14px; }
+.tour-actions { display: flex; align-items: center; gap: 8px; }
+.tour-actions .small { margin-right: auto; }
+.tour-actions .button { height: 32px; }
