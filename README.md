@@ -83,3 +83,8 @@ Choices worth knowing about:
 This repository is public, so git ignores `demo-input/` and audio files. The exceptions are the openly
 licensed songs in `public/demo/` and `songs/`. Their credits are in [songs/README.md](songs/README.md), and
 those of the demo also in the app.
+
+## Licence
+
+The code is under the [MIT License](LICENSE). The songs in `public/demo/` and `songs/` are not: they
+stay under their artists' Creative Commons licences, listed in [songs/README.md](songs/README.md).
