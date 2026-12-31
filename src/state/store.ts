@@ -53,6 +53,14 @@ export function redo() {
   show(next)
 }
 
+/** Shows another project, with an undo history of its own. */
+export function openProject(next: Project) {
+  past = []
+  future = []
+  lastMerge.key = ''
+  show(next)
+}
+
 /** Every song the project uses, or could use again after an undo or redo. */
 export function reachableSources(current = project): Set<string> {
   return new Set([current, ...past, ...future].flatMap((p) => Object.keys(p.sources)))

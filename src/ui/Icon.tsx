@@ -13,6 +13,8 @@ const paths = {
   sparkle: <path d="M6.5 3 8 7l4 1.5L8 10l-1.5 4L5 10 1 8.5 5 7zM12.5 1.5v4M10.5 3.5h4" />,
   split: <path d="M8 1.5v13M5.5 5 2.5 8l3 3M10.5 5l3 3-3 3" />,
   trash: <path d="M2.5 4.5h11M6 4.5v-2h4v2M4 4.5l.7 9h6.6l.7-9" />,
+  folder: <path d="M2 12.5v-9h4l1.5 2H14v7z" />,
+  warning: <path d="M8 2 1.5 13.5h13zM8 6.5v3M8 11.5v.1" />,
   music: <path d="M6 12V3.5l7-1.5v8.5M6 12a2 1.7 0 1 1-4 0 2 1.7 0 0 1 4 0ZM13 10.5a2 1.7 0 1 1-4 0 2 1.7 0 0 1 4 0Z" />,
 }
 

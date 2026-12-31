@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { loadFiles } from '../state/loadFile'
+import { useStartProblem } from '../state/savedProjects'
 import { FileInput } from './FileInput'
 import { Icon } from './Icon'
 
@@ -7,6 +8,7 @@ import { Icon } from './Icon'
 export function Welcome({ trackId }: { trackId: string }) {
   const input = useRef<HTMLInputElement>(null)
   const [dropping, setDropping] = useState(false)
+  const problem = useStartProblem()
   const load = (files: File[]) => loadFiles(trackId, files)
 
   return (
@@ -29,6 +31,7 @@ export function Welcome({ trackId }: { trackId: string }) {
         <span className="welcome-icon">
           <Icon name="music" />
         </span>
+        {problem && <p role="alert">{problem}</p>}
         <h2>Start with two songs</h2>
         <p className="muted">Drop them here together, and each gets its own track.</p>
         <button className="button primary" onClick={() => input.current?.click()}>

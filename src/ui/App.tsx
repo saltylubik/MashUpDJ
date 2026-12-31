@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { engine } from '../audio/engine'
 import { deleteSelected, splitAtPlayhead } from '../state/selection'
+import { useStarting } from '../state/savedProjects'
 import { redo, undo } from '../state/store'
 import { EditBar } from './EditBar'
 import { Timeline } from './Timeline'
@@ -40,6 +41,7 @@ function onKeyDown(event: KeyboardEvent) {
 export function App() {
   /** Pixels per second of music. */
   const [zoom, setZoom] = useState(5)
+  const starting = useStarting()
 
   useEffect(() => {
     // A file dropped outside a track would otherwise replace the app with that file.
@@ -53,6 +55,14 @@ export function App() {
       window.removeEventListener('drop', ignoreDrop)
     }
   }, [])
+
+  if (starting) {
+    return (
+      <div className="app starting" role="status">
+        Opening your mashup…
+      </div>
+    )
+  }
 
   return (
     <div className="app">

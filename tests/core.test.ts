@@ -393,6 +393,7 @@ describe('export', () => {
     const project = loaded()
     expect(mashupName(project)).toBe('One- a-b + Two (mashup)')
     expect(mashupName(updateTrack(project, project.tracks[0].id, { muted: true }))).toBe('Two (mashup)')
+    expect(mashupName(project, 'My: mix')).toBe('My- mix')
   })
 
   it('needs something to be heard', () => {

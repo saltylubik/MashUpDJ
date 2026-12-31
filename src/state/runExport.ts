@@ -1,6 +1,7 @@
 import { encode, type FormatId } from '../audio/encode'
 import { audibleTracks, renderMix } from '../audio/mixdown'
 import { createStore } from './createStore'
+import { getProjectName } from './savedProjects'
 import { getProject } from './store'
 import type { Project } from './types'
 
@@ -17,11 +18,12 @@ let current: AbortController | null = null
 
 export const canExport = (project: Project) => audibleTracks(project.tracks).length > 0
 
-/** A file name made from the songs that are heard, without characters that disks refuse. */
-export function mashupName({ tracks, sources }: Project): string {
+/** A file name from the project's title or else the songs that are heard, without characters that disks refuse. */
+export function mashupName({ tracks, sources }: Project, title: string | null = null): string {
   const songs = new Set(audibleTracks(tracks).flatMap((t) => t.clips.map((c) => sources[c.sourceId].name)))
-  const name = [...songs].join(' + ').replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
-  return `${name.length > 100 ? `${name.slice(0, 100).trim()}…` : name} (mashup)`
+  const name = (title ?? [...songs].join(' + ')).replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-')
+  const short = name.length > 100 ? `${name.slice(0, 100).trim()}…` : name
+  return title ? short : `${short} (mashup)`
 }
 
 export function cancelExport() {
@@ -40,7 +42,7 @@ export async function exportMashup(format: FormatId) {
   }
   report({ step: 'mixing' })
   try {
-    const name = mashupName(getProject())
+    const name = mashupName(getProject(), getProjectName())
     const mix = await renderMix(signal)
     report({ step: 'saving', progress: 0 })
     const file = await encode(mix, format, name, signal, (progress) => report({ step: 'saving', progress }))

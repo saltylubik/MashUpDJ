@@ -1,32 +1,23 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { availableFormats, FORMATS, type FormatId } from '../audio/encode'
 import { cancelExport, exportMashup, useExportStatus, type ExportStatus } from '../state/runExport'
+import { closeDialog, Dialog } from './Dialog'
 
 const ALWAYS: FormatId[] = ['mp3', 'wav', 'flac']
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
   const [format, setFormat] = useState<FormatId>('mp3')
   const [available, setAvailable] = useState(ALWAYS)
   const status = useExportStatus()
   const working = status?.step === 'mixing' || status?.step === 'saving'
 
   useEffect(() => {
-    dialog.current!.showModal()
     availableFormats().then(setAvailable, (error) => console.error('Could not check formats', error))
     return cancelExport
   }, [])
 
   return (
-    <dialog
-      ref={dialog}
-      className="dialog"
-      aria-labelledby="export-title"
-      onClose={onClose}
-      // Space, S and Delete would otherwise still work on the timeline behind.
-      onKeyDown={(e) => e.stopPropagation()}
-    >
-      <h2 id="export-title">Export mashup</h2>
+    <Dialog title="Export mashup" onClose={onClose}>
       <fieldset className="formats" disabled={working}>
         <legend className="muted">Saves what you hear, as one file. Muted tracks are left out.</legend>
         {FORMATS.filter(({ id }) => available.includes(id)).map(({ id, name, about }) => (
@@ -37,19 +28,19 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           </label>
         ))}
       </fieldset>
-      <div className="export-status" role="status">
+      <div className="dialog-status" role="status">
         {status && describe(status)}
         {working && <progress value={status.step === 'saving' ? status.progress : undefined} aria-label="Export progress" />}
       </div>
       <div className="dialog-actions">
-        <button className="button" onClick={() => (working ? cancelExport() : dialog.current!.close())}>
+        <button className="button" onClick={working ? cancelExport : closeDialog}>
           {working ? 'Cancel' : 'Close'}
         </button>
         <button className="button primary" disabled={working} onClick={() => void exportMashup(format)}>
           Export
         </button>
       </div>
-    </dialog>
+    </Dialog>
   )
 }
 

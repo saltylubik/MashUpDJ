@@ -11,16 +11,35 @@ export const SAMPLE_RATE = 44100
 // Decoded songs, about 20 MB per stereo minute. Clips refer to these by id and never copy them.
 const buffers = new Map<string, AudioBuffer>()
 
+/** The same songs as files, for saving the project. */
+const files = new Map<string, Blob>()
+
 export const getOriginal = (sourceId: string) => buffers.get(sourceId)
+export const getFile = (sourceId: string) => files.get(sourceId)
+
+export function keepAudio(sourceId: string, buffer: AudioBuffer, file: Blob) {
+  buffers.set(sourceId, buffer)
+  files.set(sourceId, file)
+}
 
 export function freeAudioExcept(usedIds: Set<string>) {
-  for (const id of buffers.keys()) if (!usedIds.has(id)) buffers.delete(id)
+  for (const id of buffers.keys()) {
+    if (usedIds.has(id)) continue
+    buffers.delete(id)
+    files.delete(id)
+  }
+}
+
+export function decodeAudio(bytes: ArrayBuffer): Promise<AudioBuffer> {
+  return new OfflineAudioContext(2, 1, SAMPLE_RATE).decodeAudioData(bytes)
 }
 
 /** Decodes a file. The audio is only held on to once the caller runs `keepAudio`. */
 export async function decodeSource(file: File): Promise<{ source: Source; keepAudio: () => void }> {
-  const decoder = new OfflineAudioContext(2, 1, SAMPLE_RATE)
-  const buffer = await decoder.decodeAudioData(await file.arrayBuffer())
+  const bytes = await file.arrayBuffer()
+  // A copy, since the file on disk may be moved or changed before the project is saved.
+  const copy = new Blob([bytes], { type: file.type })
+  const buffer = await decodeAudio(bytes)
   const channels = Array.from({ length: buffer.numberOfChannels }, (_, i) => buffer.getChannelData(i))
   const [peaks, beats] = await Promise.all([
     computePeaks(channels, buffer.sampleRate),
@@ -37,5 +56,5 @@ export async function decodeSource(file: File): Promise<{ source: Source; keepAu
     peaks,
     beats,
   }
-  return { source, keepAudio: () => buffers.set(source.id, buffer) }
+  return { source, keepAudio: () => keepAudio(source.id, buffer, copy) }
 }
