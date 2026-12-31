@@ -1,4 +1,5 @@
 import { splitClip } from './clip'
+import { snapStart } from './tempo'
 import type { Clip, Project, Source, Track } from './types'
 
 // Pure functions: each takes a project and returns a new one. That keeps them easy to
@@ -7,7 +8,7 @@ import type { Clip, Project, Source, Track } from './types'
 const newId = () => crypto.randomUUID()
 
 function newTrack(number: number): Track {
-  return { id: newId(), name: `Track ${number}`, volume: 1, muted: false, soloed: false, clips: [] }
+  return { id: newId(), name: `Track ${number}`, volume: 1, muted: false, soloed: false, speed: 1, semitones: 0, clips: [] }
 }
 
 function nextTrackNumber(tracks: Track[]): number {
@@ -15,7 +16,7 @@ function nextTrackNumber(tracks: Track[]): number {
 }
 
 export function emptyProject(): Project {
-  return { tracks: [newTrack(1)], sources: {} }
+  return { tracks: [newTrack(1)], sources: {}, tempo: 120 }
 }
 
 export function addTrack(project: Project): Project {
@@ -40,8 +41,12 @@ export function removeTrack(project: Project, id: string): Project {
   return dropUnusedSources({ ...project, tracks: tracks.length ? tracks : [newTrack(1)] })
 }
 
-/** Puts a whole song on a track, replacing what was there but keeping its position. */
-export function placeSource(project: Project, trackId: string, source: Source): Project {
+/**
+ * Puts a whole song on a track, replacing what was there but keeping its position. The
+ * first song with a beat sets the project's tempo. With `snap`, the song's beats are put
+ * on the grid.
+ */
+export function placeSource(project: Project, trackId: string, source: Source, snap = false): Project {
   const track = project.tracks.find((t) => t.id === trackId)
   if (!track) return project
   const clip: Clip = {
@@ -53,8 +58,16 @@ export function placeSource(project: Project, trackId: string, source: Source): 
     fadeIn: 0,
     fadeOut: 0,
   }
-  const withSource = { ...project, sources: { ...project.sources, [source.id]: source } }
-  return dropUnusedSources(updateTrack(withSource, trackId, { clips: [clip] }))
+  const placed = { ...track, speed: 1, semitones: 0, clips: [clip] }
+  const next = dropUnusedSources({
+    ...project,
+    sources: { ...project.sources, [source.id]: source },
+    tracks: project.tracks.map((t) => (t === track ? placed : t)),
+  })
+  const firstBeat = source.beats && !Object.values(next.sources).some((s) => s !== source && s.beats)
+  if (firstBeat) next.tempo = source.beats!.bpm
+  if (snap) clip.start = snapStart(clip, placed, source, next.tempo)
+  return next
 }
 
 /** Replaces each clip with whatever `change` returns: itself, a new version, or several clips. */

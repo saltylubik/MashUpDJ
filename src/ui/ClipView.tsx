@@ -4,25 +4,35 @@ import { fadeLevel } from '../audio/schedule'
 import { clipEnd, moveTo, setFadeIn, setFadeOut, trimEnd, trimStart } from '../state/clip'
 import { updateClip } from '../state/project'
 import { selectClip } from '../state/selection'
+import { isSnapping } from '../state/snap'
 import { commit } from '../state/store'
-import type { Clip, Source } from '../state/types'
+import { snapStart, snapTime } from '../state/tempo'
+import type { Clip, Source, Track } from '../state/types'
 import { formatTime } from './format'
 import { Waveform } from './Waveform'
 
 interface Props {
   clip: Clip
+  track: Track
   source: Source
+  tempo: number
   selected: boolean
   zoom: number
   visibleFrom: number
   visibleTo: number
 }
 
+const snapped = (time: number, tempo: number) => (isSnapping() ? snapTime(time, tempo) : time)
+
 /** What a drag does to a clip, given how many seconds the pointer has moved. */
 const drags = {
-  move: (clip: Clip, moved: number) => moveTo(clip, clip.start + moved),
-  trimStart: (clip: Clip, moved: number) => trimStart(clip, clip.start + moved),
-  trimEnd: (clip: Clip, moved: number, source: Source) => trimEnd(clip, clipEnd(clip) + moved, source.duration),
+  move: (clip: Clip, moved: number, { track, source, tempo }: Props) => {
+    const next = moveTo(clip, clip.start + moved)
+    return isSnapping() ? moveTo(next, snapStart(next, track, source, tempo)) : next
+  },
+  trimStart: (clip: Clip, moved: number, { tempo }: Props) => trimStart(clip, snapped(clip.start + moved, tempo)),
+  trimEnd: (clip: Clip, moved: number, { track, source, tempo }: Props) =>
+    trimEnd(clip, snapped(clipEnd(clip) + moved, tempo), source.duration / track.speed),
   fadeIn: (clip: Clip, moved: number) => setFadeIn(clip, clip.fadeIn + moved),
   fadeOut: (clip: Clip, moved: number) => setFadeOut(clip, clip.fadeOut - moved),
 }
@@ -33,7 +43,8 @@ const CLICK_DISTANCE = 3
 /** Below this width there is no room for the fade handles. */
 const MIN_WIDTH_FOR_FADES = 50
 
-export function ClipView({ clip: saved, source, selected, zoom, visibleFrom, visibleTo }: Props) {
+export function ClipView(props: Props) {
+  const { clip: saved, track, source, tempo, selected, zoom, visibleFrom, visibleTo } = props
   // While dragging, the changed clip lives only here. The project, and so the audio, changes
   // once on release, which also makes a whole drag a single undo step.
   const [draft, setDraft] = useState<Clip | null>(null)
@@ -52,7 +63,7 @@ export function ClipView({ clip: saved, source, selected, zoom, visibleFrom, vis
 
   const dragged = (event: PointerEvent) => {
     const { kind, pointerX } = drag.current!
-    return drags[kind](saved, (event.clientX - pointerX) / zoom, source)
+    return drags[kind](saved, (event.clientX - pointerX) / zoom, props)
   }
 
   const onPointerMove = (event: PointerEvent) => {
@@ -67,7 +78,8 @@ export function ClipView({ clip: saved, source, selected, zoom, visibleFrom, vis
       const result = dragged(event)
       commit((p) => updateClip(p, saved.id, () => result))
     } else if (drag.current.kind === 'move') {
-      engine.seek(saved.start + (event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)
+      const time = saved.start + (event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom
+      engine.seek(snapped(time, tempo))
     }
     drag.current = null
     setDraft(null)
@@ -102,9 +114,10 @@ export function ClipView({ clip: saved, source, selected, zoom, visibleFrom, vis
     >
       <Waveform
         peaks={source.peaks}
-        songWidth={source.duration * zoom}
+        songWidth={(source.duration / track.speed) * zoom}
         skipped={clip.offset * zoom}
         zoom={zoom}
+        speed={track.speed}
         visibleFrom={Math.max(0, visibleFrom - left)}
         visibleTo={Math.min(width, visibleTo - left)}
       />

@@ -1,15 +1,20 @@
 import { memo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { engine } from '../audio/engine'
+import { useStretchStatus } from '../audio/stretch'
 import { loadFiles, setLoadStatus, useLoadStatus } from '../state/loadFile'
 import { removeTrack, updateTrack } from '../state/project'
 import { selectClip } from '../state/selection'
+import { isSnapping } from '../state/snap'
 import { commit } from '../state/store'
+import { inTempo, matchingSpeed, MAX_TEMPO, MIN_TEMPO, setSpeed, snapTime, trackSource } from '../state/tempo'
 import type { Source, Track } from '../state/types'
 import { ClipView } from './ClipView'
+import { NumberField } from './NumberField'
 
 interface Props {
   track: Track
   sources: Record<string, Source>
+  tempo: number
   audible: boolean
   /** Set only when the selected clip is on this track, so other tracks don't re-render. */
   selectedClipId: string | null
@@ -20,8 +25,17 @@ interface Props {
 }
 
 export const TrackRow = memo(function TrackRow(props: Props) {
-  const { track, sources, audible, selectedClipId, zoom, width, visibleFrom, visibleTo } = props
-  const status = useLoadStatus(track.id)
+  const { track, sources, tempo, audible, selectedClipId, zoom, width, visibleFrom, visibleTo } = props
+  const loadStatus = useLoadStatus(track.id)
+  const stretchStatus = useStretchStatus(track)
+  const source = trackSource({ sources }, track)
+  const status =
+    loadStatus ??
+    (stretchStatus === 'working'
+      ? { working: 'Changing tempo or key…' }
+      : stretchStatus === 'failed'
+        ? { error: 'This browser couldn’t change the tempo or key. Undo to hear the song again.' }
+        : undefined)
   const fileInput = useRef<HTMLInputElement>(null)
   const [dropping, setDropping] = useState(false)
   const chooseFile = () => fileInput.current?.click()
@@ -36,7 +50,8 @@ export const TrackRow = memo(function TrackRow(props: Props) {
   const onLanePointerDown = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0 || event.target !== event.currentTarget) return
     selectClip(null)
-    engine.seek((event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)
+    const time = (event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom
+    engine.seek(isSnapping() ? snapTime(time, tempo) : time)
   }
 
   return (
@@ -79,6 +94,7 @@ export const TrackRow = memo(function TrackRow(props: Props) {
           />
           <output>{Math.round(track.volume * 100)}%</output>
         </label>
+        <TempoAndKey track={track} source={source} tempo={tempo} />
         <div className="track-actions">
           <button className="link-button" onClick={chooseFile}>
             {empty ? 'Load a song' : 'Replace song'}
@@ -118,7 +134,9 @@ export const TrackRow = memo(function TrackRow(props: Props) {
           <ClipView
             key={clip.id}
             clip={clip}
+            track={track}
             source={sources[clip.sourceId]}
+            tempo={tempo}
             selected={clip.id === selectedClipId}
             zoom={zoom}
             visibleFrom={visibleFrom}
@@ -127,19 +145,21 @@ export const TrackRow = memo(function TrackRow(props: Props) {
         ))}
         {(status || empty) && (
           <div className={empty ? 'lane-message' : 'lane-message over-clip'}>
-            {status?.loading ? (
-              <span role="status">Loading {status.loading}…</span>
-            ) : status?.error ? (
+            {status?.error ? (
               <>
                 <span role="alert">{status.error}</span>
-                <button
-                  className="icon-button"
-                  onClick={() => setLoadStatus(track.id, null)}
-                  aria-label="Dismiss message"
-                >
-                  ✕
-                </button>
+                {loadStatus && (
+                  <button
+                    className="icon-button"
+                    onClick={() => setLoadStatus(track.id, null)}
+                    aria-label="Dismiss message"
+                  >
+                    ✕
+                  </button>
+                )}
               </>
+            ) : status?.working ? (
+              <span role="status">{status.working}</span>
             ) : (
               <button className="link-button" onClick={chooseFile}>
                 Drop a song here, or choose a file
@@ -151,3 +171,54 @@ export const TrackRow = memo(function TrackRow(props: Props) {
     </section>
   )
 })
+
+function TempoAndKey({ track, source, tempo }: { track: Track; source: Source | undefined; tempo: number }) {
+  const bpm = source?.beats?.bpm
+  const speed = source ? matchingSpeed(source, tempo) : null
+  const shift = (by: number) => commit((p) => updateTrack(p, track.id, { semitones: track.semitones + by }))
+
+  return (
+    <div className="tempo-key">
+      <NumberField
+        label={`${track.name} tempo, BPM`}
+        value={bpm ? bpm * track.speed : NaN}
+        decimals={2}
+        min={MIN_TEMPO}
+        max={MAX_TEMPO}
+        step={1}
+        placeholder="–"
+        disabled={!bpm}
+        onChange={(value) => commit((p) => setSpeed(p, track.id, value / bpm!, isSnapping()))}
+      />
+      {speed === null || inTempo(track, source, tempo) ? (
+        <span>BPM</span>
+      ) : (
+        <button
+          className="toggle match"
+          title={`Play this song at the mashup’s ${Number(tempo.toFixed(2))} BPM`}
+          onClick={() => commit((p) => setSpeed(p, track.id, speed, true))}
+        >
+          Match
+        </button>
+      )}
+      <span className="key">Key</span>
+      <button
+        className="toggle"
+        aria-label={`Lower ${track.name} key`}
+        disabled={!source || track.semitones <= -12}
+        onClick={() => shift(-1)}
+      >
+        −
+      </button>
+      <output title="Semitones">{track.semitones > 0 ? `+${track.semitones}` : track.semitones}</output>
+      <button
+        className="toggle"
+        aria-label={`Raise ${track.name} key`}
+        disabled={!source || track.semitones >= 12}
+        onClick={() => shift(1)}
+      >
+        +
+      </button>
+    </div>
+  )
+}

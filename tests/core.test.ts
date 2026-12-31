@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DETECT_RATE, detectBeats, type Beats } from '../src/audio/beats'
 import { computePeaks, readPeaks } from '../src/audio/peaks'
 import { fadeLevel, fadePoints, planClip } from '../src/audio/schedule'
 import { moveTo, setFadeIn, setFadeOut, splitClip, trimEnd, trimStart } from '../src/state/clip'
@@ -15,10 +16,12 @@ import {
   updateTrack,
 } from '../src/state/project'
 import { commit, getProject, reachableSources, redo, undo } from '../src/state/store'
+import { inTempo, matchingSpeed, setSongBpm, setSpeed, setTempo, snapStart } from '../src/state/tempo'
 import type { Source } from '../src/state/types'
 import { formatTime, rulerStep } from '../src/ui/format'
 
-const song = (id: string, duration: number): Source => ({
+const song = (id: string, duration: number, beats: Beats | null = null): Source => ({
+  beats,
   id,
   name: id,
   duration,
@@ -197,5 +200,100 @@ describe('format', () => {
   it('spaces out ruler labels', () => {
     expect(rulerStep(5)).toBe(15)
     expect(rulerStep(300)).toBe(0.5)
+  })
+})
+
+describe('beat detection', () => {
+  /** A kick on every beat and a quiet hat in between. */
+  const drums = (bpm: number, firstBeat: number) => {
+    const samples = new Float32Array(DETECT_RATE * 40)
+    for (let time = firstBeat; time < 39; time += 60 / bpm) {
+      const kick = Math.round(time * DETECT_RATE)
+      const hat = Math.round((time + 30 / bpm) * DETECT_RATE)
+      for (let i = 0; i < 1500; i++) samples[kick + i] += Math.exp(-i / 300) * Math.sin((2 * Math.PI * 60 * i) / DETECT_RATE)
+      for (let i = 0; i < 300; i++) samples[hat + i] += 0.3 * Math.exp(-i / 60) * Math.sin(i * i)
+    }
+    return samples
+  }
+  it.each([
+    [98.5, 0.05],
+    [124, 0.2],
+    [140, 0.3],
+    [174, 0.1],
+  ])('finds %d BPM and its first beat', (bpm, firstBeat) => {
+    const beats = detectBeats(drums(bpm, firstBeat))!
+    expect(beats.bpm).toBeCloseTo(bpm, 1)
+    expect(Math.abs(beats.firstBeat - firstBeat)).toBeLessThan(0.01)
+  })
+  it('does not invent a beat', () => {
+    expect(detectBeats(new Float32Array(DETECT_RATE * 20))).toBeNull()
+    let seed = 1
+    const noise = Float32Array.from({ length: DETECT_RATE * 20 }, () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5)
+    expect(detectBeats(noise)).toBeNull()
+  })
+})
+
+describe('tempo', () => {
+  const onGrid = (time: number, tempo: number) => {
+    const beats = (time * tempo) / 60
+    expect(Math.abs(beats - Math.round(beats))).toBeLessThan(1e-6)
+  }
+  const two = () => {
+    let project = addTrack(emptyProject())
+    project = placeSource(project, project.tracks[0].id, song('a', 100, { bpm: 120, firstBeat: 0.2 }), true)
+    return placeSource(project, project.tracks[1].id, song('b', 100, { bpm: 100, firstBeat: 0.5 }), true)
+  }
+
+  it('takes its tempo from the first song and puts beats on the grid', () => {
+    const project = two()
+    expect(project.tempo).toBe(120)
+    const [a, b] = project.tracks.map((t) => t.clips[0].start)
+    onGrid(a + 0.2, 120)
+    onGrid(b + 0.5, 120)
+    expect(Math.min(a, b)).toBeGreaterThanOrEqual(0)
+  })
+
+  it('matches a song to the tempo and keeps its pieces together', () => {
+    let project = two()
+    const b = project.tracks[1]
+    project = splitAt(project, 50, b.clips[0].id)
+    project = setSpeed(project, b.id, matchingSpeed(project.sources.b, 120)!, true)
+    const [first, second] = project.tracks[1].clips
+    expect(project.tracks[1].speed).toBeCloseTo(1.2)
+    expect(first.duration + second.duration).toBeCloseTo(100 / 1.2)
+    expect(second.start).toBeCloseTo(first.start + first.duration)
+    expect(second.offset).toBeCloseTo(first.duration)
+    onGrid(first.start + 0.5 / 1.2, 120)
+    expect(inTempo(project.tracks[1], project.sources.b, 120)).toBe(true)
+  })
+
+  it('prefers half or double time over a large change', () => {
+    expect(matchingSpeed(song('x', 1, { bpm: 70, firstBeat: 0 }), 140)).toBe(1)
+    expect(matchingSpeed(song('x', 1, { bpm: 174, firstBeat: 0 }), 90)).toBeCloseTo(180 / 174)
+  })
+
+  it('takes matched songs along when the tempo changes, and leaves the others', () => {
+    let project = two()
+    project = setTempo(project, 126)
+    const [a, b] = project.tracks
+    expect(a.speed).toBeCloseTo(1.05)
+    expect(b.speed).toBe(1)
+    onGrid(a.clips[0].start + 0.2 / 1.05, 126)
+    expect(setTempo(project, 120).tracks[0].speed).toBe(1)
+  })
+
+  it('snaps a trimmed clip by the beats inside it', () => {
+    const project = two()
+    const trimmed = { ...clip, offset: 10.1, start: 3.33 }
+    const start = snapStart(trimmed, project.tracks[0], project.sources.a, 120)
+    onGrid(start + (10.2 - 10.1), 120)
+    expect(Math.abs(start - 3.33)).toBeLessThanOrEqual(0.25)
+  })
+
+  it('lets the tempo of a lone song be corrected', () => {
+    let project = emptyProject()
+    project = placeSource(project, project.tracks[0].id, song('a', 100, { bpm: 150, firstBeat: 0.1 }))
+    expect(setSongBpm(project, 'a', 75).tempo).toBe(75)
+    expect(setSongBpm(two(), 'b', 50).tempo).toBe(120)
   })
 })

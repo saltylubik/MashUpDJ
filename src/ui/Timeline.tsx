@@ -2,7 +2,10 @@ import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type Poin
 import { engine } from '../audio/engine'
 import { isAudible, projectDuration } from '../state/project'
 import { useSelectedClipId } from '../state/selection'
+import { isSnapping } from '../state/snap'
 import { useProject } from '../state/store'
+import { snapTime } from '../state/tempo'
+import { BeatGrid } from './BeatGrid'
 import { formatTime, rulerStep } from './format'
 import { TrackRow } from './TrackRow'
 import { useFrame } from './useFrame'
@@ -10,10 +13,10 @@ import { TILE_WIDTH } from './Waveform'
 import { clampZoom } from './zoom'
 
 /** Must match --header-width in styles.css. */
-const HEADER_WIDTH = 230
+const HEADER_WIDTH = 260
 
 export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
-  const { tracks, sources } = useProject()
+  const { tracks, sources, tempo } = useProject()
   const selectedClipId = useSelectedClipId()
   const scroller = useRef<HTMLDivElement>(null)
   const playhead = useRef<HTMLDivElement>(null)
@@ -73,8 +76,6 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
     const el = scroller.current
     if (!el || !playhead.current) return
     const x = engine.getAudiblePosition() * zoom
-    // Scrolled past: hide it, or it would show through below the track headers.
-    playhead.current.style.visibility = x < el.scrollLeft ? 'hidden' : 'visible'
     if (x === lastPlayheadX.current) return
     playhead.current.style.transform = `translateX(${x}px)`
     // Turn the page when the playhead runs off the right edge, unless the user scrolled away.
@@ -86,7 +87,8 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
 
   const seekTo = (event: PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return
-    engine.seek((event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom)
+    const time = (event.clientX - event.currentTarget.getBoundingClientRect().left) / zoom
+    engine.seek(isSnapping() ? snapTime(time, tempo) : time)
   }
 
   const step = rulerStep(zoom)
@@ -111,6 +113,7 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
             key={track.id}
             track={track}
             sources={sources}
+            tempo={tempo}
             audible={isAudible(track, tracks)}
             selectedClipId={track.clips.some((c) => c.id === selectedClipId) ? selectedClipId : null}
             zoom={zoom}
@@ -119,7 +122,11 @@ export function Timeline({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number
             visibleTo={visible.to}
           />
         ))}
+        <div className="below-headers" />
         <div className="playhead-area">
+          {projectDuration(tracks) > 0 && (
+            <BeatGrid tempo={tempo} zoom={zoom} visibleFrom={visible.from} visibleTo={Math.min(visible.to, width)} />
+          )}
           <div className="playhead" ref={playhead} data-testid="playhead" />
         </div>
       </div>

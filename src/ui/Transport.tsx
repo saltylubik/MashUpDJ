@@ -1,14 +1,19 @@
 import { useRef, useSyncExternalStore } from 'react'
 import { engine } from '../audio/engine'
 import { projectDuration } from '../state/project'
-import { redo, undo, useCanRedo, useCanUndo, useProject } from '../state/store'
+import { toggleSnapping, useSnapping } from '../state/snap'
+import { commit, redo, undo, useCanRedo, useCanUndo, useProject } from '../state/store'
+import { MAX_TEMPO, MIN_TEMPO, setTempo } from '../state/tempo'
 import { formatTime } from './format'
+import { NumberField } from './NumberField'
 import { useFrame } from './useFrame'
 import { clampZoom, MAX_ZOOM, MIN_ZOOM } from './zoom'
 
 export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: number) => void }) {
   const playing = useSyncExternalStore(engine.subscribe, engine.isPlaying)
-  const duration = projectDuration(useProject().tracks)
+  const { tracks, tempo } = useProject()
+  const duration = projectDuration(tracks)
+  const snapping = useSnapping()
   const canUndo = useCanUndo()
   const canRedo = useCanRedo()
   const clock = useRef<HTMLSpanElement>(null)
@@ -31,6 +36,26 @@ export function Transport({ zoom, onZoom }: { zoom: number; onZoom: (zoom: numbe
         <div className="clock">
           <span ref={clock} data-testid="clock" /> <span className="muted">/ {formatTime(duration)}</span>
         </div>
+        <div className="field" title="Tempo of the mashup. Songs that are in time follow it.">
+          <NumberField
+            label="Mashup tempo, BPM"
+            value={tempo}
+            decimals={2}
+            min={MIN_TEMPO}
+            max={MAX_TEMPO}
+            step={1}
+            onChange={(bpm) => commit((p) => setTempo(p, bpm))}
+          />
+          BPM
+        </div>
+        <button
+          className="button"
+          aria-pressed={snapping}
+          onClick={toggleSnapping}
+          title="Line up songs, cuts and trims with the beat"
+        >
+          Snap to beat
+        </button>
         <button className="button" onClick={undo} disabled={!canUndo} title="Undo (⌘Z or Ctrl+Z)">
           Undo
         </button>

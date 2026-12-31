@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import { engine } from '../audio/engine'
 import { deleteClip, splitAt } from './project'
+import { isSnapping } from './snap'
 import { commit, getProject } from './store'
+import { snapTime } from './tempo'
 
 let selectedClipId: string | null = null
 const listeners = new Set<() => void>()
@@ -24,7 +26,12 @@ export const useSelectedClipId = () =>
   )
 
 export function splitAtPlayhead() {
-  commit((p) => splitAt(p, engine.getAudiblePosition(), selectedClipId))
+  const time = engine.getAudiblePosition()
+  commit((p) => {
+    const onBeat = isSnapping() ? splitAt(p, snapTime(time, p.tempo), selectedClipId) : p
+    // The nearest beat can fall outside a short piece. Then cut exactly at the playhead.
+    return onBeat === p ? splitAt(p, time, selectedClipId) : onBeat
+  })
 }
 
 export function deleteSelected() {

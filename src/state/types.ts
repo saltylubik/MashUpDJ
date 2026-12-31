@@ -1,3 +1,4 @@
+import type { Beats } from '../audio/beats'
 import type { Peaks } from '../audio/peaks'
 
 /** A loaded song. The decoded audio itself lives in audio/sources.ts, outside UI state. */
@@ -6,10 +7,13 @@ export interface Source {
   name: string
   duration: number
   peaks: Peaks
+  /** Null when no steady beat was found. */
+  beats: Beats | null
 }
 
 /**
- * A piece of a song placed on the timeline. All times are in seconds.
+ * A piece of a song placed on the timeline. All times are in seconds as heard, so after
+ * any change of speed.
  * `offset` and `duration` select the part of the song that plays, so trimming and
  * splitting only change these numbers and never the song itself.
  */
@@ -32,6 +36,10 @@ export interface Track {
   muted: boolean
   /** While any track is soloed, only soloed tracks are heard. */
   soloed: boolean
+  /** How fast the song plays, where 1 is unchanged. The pitch stays the same. */
+  speed: number
+  /** How far the song's key is shifted. */
+  semitones: number
   clips: Clip[]
 }
 
@@ -39,4 +47,6 @@ export interface Track {
 export interface Project {
   tracks: Track[]
   sources: Record<string, Source>
+  /** Beats per minute of the grid that songs snap to. */
+  tempo: number
 }

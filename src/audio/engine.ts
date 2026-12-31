@@ -2,7 +2,8 @@ import { isAudible, projectDuration } from '../state/project'
 import { getProject, subscribe } from '../state/store'
 import type { Clip, Track } from '../state/types'
 import { createLimiter, planClip, startClip, volumeToGain } from './schedule'
-import { getAudio, SAMPLE_RATE } from './sources'
+import { SAMPLE_RATE } from './sources'
+import { getAudio, onAudioReady } from './stretch'
 
 /** Head start that lets every track be scheduled before the first one sounds. */
 const LEAD_TIME = 0.05
@@ -37,6 +38,7 @@ class AudioEngine {
 
   constructor() {
     subscribe(() => this.sync())
+    onAudioReady(() => this.sync())
   }
 
   isPlaying = () => this.playing
@@ -128,9 +130,20 @@ class AudioEngine {
     // Old and new voices swap at the same instant. When an edit leaves the sound unchanged,
     // as a split does, the swap can't be heard.
     const swapAt = Math.max(this.startedAt, context.currentTime + LEAD_TIME)
-    const clips = new Map(tracks.flatMap((t) => t.clips.map((c) => [c.id, { clip: c, trackId: t.id }] as const)))
-    for (const [id, voice] of [...this.voices]) if (clips.get(id)?.clip !== voice.clip) this.stopVoice(id, swapAt)
-    for (const [id, { clip, trackId }] of clips) if (!this.voices.has(id)) this.startVoice(context, clip, trackId, swapAt)
+    const clips = new Map(
+      tracks.flatMap((track) => {
+        return track.clips.map((clip) => [clip.id, { clip, track, buffer: getAudio(clip.sourceId, track) }] as const)
+      }),
+    )
+    for (const [id, voice] of [...this.voices]) {
+      const now = clips.get(id)
+      // After a change of key only, the old sound plays on until the new one is ready.
+      const same = now?.clip === voice.clip && (!now.buffer || now.buffer === voice.node.buffer)
+      if (!same) this.stopVoice(id, swapAt)
+    }
+    for (const [id, { clip, track, buffer }] of clips) {
+      if (buffer && !this.voices.has(id)) this.startVoice(context, clip, buffer, track.id, swapAt)
+    }
   }
 
   private syncVolume(context: AudioContext, master: AudioNode, track: Track, tracks: Track[]) {
@@ -145,9 +158,7 @@ class AudioEngine {
     this.trackGains.set(track.id, gain)
   }
 
-  private startVoice(context: AudioContext, clip: Clip, trackId: string, startAt: number) {
-    const buffer = getAudio(clip.sourceId)
-    if (!buffer) return
+  private startVoice(context: AudioContext, clip: Clip, buffer: AudioBuffer, trackId: string, startAt: number) {
     // A clip changed mid-playback joins at the matching point in the song.
     const from = this.position + (startAt - this.startedAt)
     const plan = planClip(clip, from)

@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { decodeSource, freeAudioExcept } from '../audio/sources'
 import { addTrack, placeSource } from './project'
+import { isSnapping } from './snap'
 import { commit, getProject, reachableSources, subscribe } from './store'
 
 // Once no undo step can bring a song back, let go of its decoded audio.
@@ -8,7 +9,7 @@ subscribe(() => freeAudioExcept(reachableSources()))
 
 /** What a track's file is up to. Kept apart from the project, so undo doesn't replay it. */
 export interface LoadStatus {
-  loading?: string
+  working?: string
   error?: string
 }
 
@@ -42,7 +43,7 @@ const latestLoad = new Map<string, symbol>()
 function loadOntoTrack(trackId: string, file: File) {
   const token = Symbol()
   latestLoad.set(trackId, token)
-  setLoadStatus(trackId, { loading: file.name })
+  setLoadStatus(trackId, { working: `Loading ${file.name}…` })
 
   const replaced = () => latestLoad.get(trackId) !== token
   const trackGone = () => !getProject().tracks.some((t) => t.id === trackId)
@@ -55,7 +56,7 @@ function loadOntoTrack(trackId: string, file: File) {
       if (replaced()) return
       if (!trackGone()) {
         keepAudio()
-        commit((p) => placeSource(p, trackId, source))
+        commit((p) => placeSource(p, trackId, source, isSnapping()))
       }
       setLoadStatus(trackId, null)
     } catch (error) {

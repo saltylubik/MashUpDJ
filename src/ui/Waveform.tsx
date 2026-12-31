@@ -6,7 +6,7 @@ import { readPeaks, type Peaks } from '../audio/peaks'
  * song zoomed in would be wider than browsers allow a single canvas to be.
  */
 export const TILE_WIDTH = 512
-const HEIGHT = 96
+const HEIGHT = 124
 
 interface Props {
   peaks: Peaks
@@ -14,13 +14,14 @@ interface Props {
   songWidth: number
   skipped: number
   zoom: number
+  speed: number
   /** The part of the clip in view. */
   visibleFrom: number
   visibleTo: number
 }
 
 /** Tiles belong to the song, not the clip, so trimming slides them and never redraws them. */
-export function Waveform({ peaks, songWidth, skipped, zoom, visibleFrom, visibleTo }: Props) {
+export function Waveform({ peaks, songWidth, skipped, zoom, speed, visibleFrom, visibleTo }: Props) {
   const first = Math.floor((skipped + visibleFrom) / TILE_WIDTH)
   const last = Math.ceil(Math.min(songWidth, skipped + visibleTo) / TILE_WIDTH)
   const tiles = []
@@ -29,9 +30,9 @@ export function Waveform({ peaks, songWidth, skipped, zoom, visibleFrom, visible
       <Tile
         key={i}
         peaks={peaks}
-        startTime={(i * TILE_WIDTH) / zoom}
+        startTime={((i * TILE_WIDTH) / zoom) * speed}
         width={Math.min(TILE_WIDTH, Math.ceil(songWidth - i * TILE_WIDTH))}
-        zoom={zoom}
+        zoom={zoom / speed}
         left={i * TILE_WIDTH}
       />,
     )
@@ -48,6 +49,7 @@ interface TileProps {
   startTime: number
   left: number
   width: number
+  /** Pixels per second of the original song. */
   zoom: number
 }
 

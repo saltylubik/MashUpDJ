@@ -21,6 +21,8 @@ files that any web host can serve.
 - See waveforms, zoom, and drag songs along the timeline or nudge them with the arrow keys
 - Set each track's volume, mute or solo it, and play everything in sync
 - Split songs at the playhead, trim their edges, fade them in and out, and delete pieces
+- Find each song's tempo, change it without changing the pitch, and shift the key
+- Match a song to the mashup's tempo, and snap songs, cuts and trims to the beat
 - Undo and redo
 
 | Key | Action |
@@ -48,6 +50,11 @@ Choices worth knowing about:
 - **Undo.** Each change makes a new project and keeps the old one. Undo just goes back to it.
 - **Memory.** A decoded song takes about 20 MB per minute in stereo, and is freed when neither a
   track nor undo needs it (undo keeps up to four removed songs). Songs are decoded one at a time.
+- **Tempo and key.** A track with a changed tempo or key plays a converted copy of its song, made
+  in the background in a few seconds with [Signalsmith Stretch](https://signalsmith-audio.co.uk/code/stretch/)
+  (MIT licence). The copy takes as much memory as the song.
+- **Beats.** `src/audio/beats.ts` looks for the steady pulse that fits the whole song best. It
+  expects a constant tempo, so live recordings may need correcting by hand.
 - **Waveforms.** Drawn from a small summary of each song, and only for the part on screen.
 - **Limiter.** Loud songs added together would distort, so the mix passes through a limiter.
 
