@@ -1,0 +1,96 @@
+:root {
+  --header-width: 230px;
+  --bg: #111217;
+  --panel: #191b22;
+  --lane: #14151b;
+  --line: #2a2d38;
+  --text: #eceef4;
+  --muted: #9ba0b0;
+  --accent: #7c6cff;
+  --danger: #ff8f8f;
+  color-scheme: dark;
+  font: 14px/1.4 system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+input[type='range'] { accent-color: var(--accent); min-width: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.app { height: 100dvh; display: flex; flex-direction: column; }
+.muted { color: var(--muted); }
+
+.transport { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 12px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { margin: 0; font-size: 16px; font-weight: 650; }
+.transport-main { display: flex; align-items: center; gap: 10px; }
+.clock { min-width: 140px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.zoom { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+
+.button { padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px; background: #22252f; color: var(--text); cursor: pointer; }
+.button:hover:not(:disabled) { background: #2c303c; }
+.button:disabled { opacity: 0.45; cursor: default; }
+.play { min-width: 80px; border-color: transparent; background: var(--accent); color: #fff; font-weight: 600; }
+.play:hover:not(:disabled) { background: #6b5af5; }
+.link-button { padding: 0; border: 0; background: none; color: #a99fff; cursor: pointer; text-align: left; }
+.link-button:hover { text-decoration: underline; }
+.icon-button { padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer; }
+.icon-button:hover { background: var(--line); color: var(--text); }
+
+.timeline { flex: 1; min-height: 0; overflow: auto; }
+.timeline-content { position: relative; min-height: 100%; }
+
+.ruler-row { position: sticky; top: 0; z-index: 4; display: flex; height: 30px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.ruler-corner { position: sticky; left: 0; z-index: 1; flex: none; width: var(--header-width); background: var(--panel); border-right: 1px solid var(--line); }
+.ruler { position: relative; flex: none; overflow: hidden; cursor: pointer; }
+.ruler-mark { position: absolute; top: 0; height: 100%; padding: 6px 0 0 5px; border-left: 1px solid var(--line); color: var(--muted); font-size: 11px; pointer-events: none; user-select: none; }
+
+.track { display: flex; height: 112px; border-bottom: 1px solid var(--line); }
+.track-header { position: sticky; left: 0; z-index: 3; flex: none; display: flex; flex-direction: column; justify-content: space-between; width: var(--header-width); padding: 12px 14px; background: var(--panel); border-right: 1px solid var(--line); }
+.track-title { display: flex; justify-content: space-between; }
+.volume { display: grid; grid-template-columns: auto 1fr 40px; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.volume output { text-align: right; font-variant-numeric: tabular-nums; }
+
+.track-actions { display: flex; align-items: center; gap: 6px; }
+.track-actions .link-button { margin-right: auto; }
+.toggle { padding: 1px 8px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+.toggle:hover { color: var(--text); }
+.toggle[aria-pressed='true'] { border-color: transparent; background: var(--accent); color: #fff; }
+
+/* clip, not hidden: hidden would stop the messages below from following the scroll. */
+.lane { position: relative; flex: none; overflow: clip; background: var(--lane); }
+.dropping .lane { background: #211f3a; }
+.lane-message { position: sticky; left: var(--header-width); display: flex; align-items: center; width: max-content; max-width: 620px; height: 100%; padding: 0 20px; color: var(--muted); }
+.lane-message.over-clip { z-index: 2; gap: 8px; margin-left: 12px; transform: translateY(66px); height: auto; padding: 6px 12px; border-radius: 8px; background: var(--panel); }
+.lane-message [role='alert'] { color: var(--danger); }
+
+.clip { position: absolute; top: 8px; left: 0; height: 96px; overflow: hidden; border-radius: 6px; background: #38327a; cursor: grab; touch-action: none; user-select: none; }
+.clip:focus-visible { outline: none; }
+.clip::after { content: ''; position: absolute; inset: 0; border: 1px solid rgb(255 255 255 / 25%); border-radius: inherit; pointer-events: none; }
+.clip.selected { background: #443c94; }
+.clip.selected::after { border: 2px solid #fff; }
+.clip.dragging { cursor: grabbing; }
+.silent .clip { opacity: 0.4; }
+.tiles { position: absolute; inset: 0; pointer-events: none; }
+.tile { position: absolute; top: 0; }
+.clip-label { position: absolute; bottom: 0; left: 0; padding: 2px 10px; border-radius: 0 6px 0 0; background: rgb(17 18 23 / 75%); font-size: 12px; white-space: nowrap; pointer-events: none; }
+
+.trim { position: absolute; top: 0; bottom: 0; left: 0; width: 8px; cursor: ew-resize; }
+.trim.end { left: auto; right: 0; }
+.trim:hover { background: rgb(255 255 255 / 45%); }
+.fade { position: absolute; top: 0; height: 100%; pointer-events: none; }
+.fade polygon { fill: rgb(17 18 23 / 65%); }
+.fade polyline { fill: none; stroke: #fff; stroke-width: 1.5; }
+.fade-handle { position: absolute; top: 4px; width: 14px; height: 14px; margin-left: -7px; border: 2px solid #38327a; border-radius: 50%; background: #fff; cursor: ew-resize; opacity: 0; }
+.clip:hover .fade-handle, .clip.selected .fade-handle { opacity: 1; }
+
+.playhead-area { position: absolute; top: 0; bottom: 0; left: var(--header-width); z-index: 2; pointer-events: none; }
+.playhead { width: 2px; height: 100%; margin-left: -1px; background: #fff; }
+
+.footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 12px 16px; background: var(--panel); border-top: 1px solid var(--line); }
+.hint { color: var(--muted); font-size: 12px; }
+.fades { display: flex; gap: 16px; }
+.seconds { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.seconds input { width: 70px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--lane); color: var(--text); }
