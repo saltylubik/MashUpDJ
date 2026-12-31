@@ -26,6 +26,8 @@ export interface Clip {
   /** Length of each fade. Together they never exceed `duration`. */
   fadeIn: number
   fadeOut: number
+  /** Leaves out the bass and kick drum, to make room for another song's. */
+  bassCut: boolean
 }
 
 export interface Track {

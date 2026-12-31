@@ -79,10 +79,41 @@ export function startClip(
     })
   }
   const node = new AudioBufferSourceNode(context, { buffer })
-  node.connect(fades).connect(output)
+  fades.connect(output)
+  if (clip.bassCut) return startWithoutBass(context, node, fades, plan, begin)
+  node.connect(fades)
   // Browsers sometimes play one sample too many when the end falls exactly on a sample.
   // Ending half a sample earlier gives exactly the intended number.
   node.start(begin, plan.offset, plan.duration - 0.5 / SAMPLE_RATE)
+  return node
+}
+
+/** Two filters in a row that together leave everything above BASS_LIMIT as it was. */
+const BASS_LIMIT = 200
+const FILTER_SHAPES = [-5.33, 2.32]
+/** Filters need a moment to settle, so they start on the music just before the clip. */
+const SETTLE = 0.03
+
+function startWithoutBass(
+  context: BaseAudioContext,
+  node: AudioBufferSourceNode,
+  output: GainNode,
+  plan: ClipPlan,
+  begin: number,
+): AudioBufferSourceNode {
+  // Opens for exactly the clip's own samples, hiding the settling and the filters' echo.
+  const half = 0.5 / SAMPLE_RATE
+  const gate = new GainNode(context, { gain: 0 })
+  gate.gain.setValueAtTime(1, Math.max(0, begin - half))
+  gate.gain.setValueAtTime(0, begin + plan.duration - half)
+
+  const early = toSample(Math.max(0, Math.min(SETTLE, plan.offset, begin - context.currentTime - 0.01))) / SAMPLE_RATE
+  FILTER_SHAPES.reduce<AudioNode>((from, Q) => {
+    return from.connect(new BiquadFilterNode(context, { type: 'highpass', frequency: BASS_LIMIT, Q }))
+  }, node)
+    .connect(gate)
+    .connect(output)
+  node.start(toSample(begin - early) / SAMPLE_RATE, plan.offset - early, plan.duration + early - half)
   return node
 }
 

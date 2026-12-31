@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { DETECT_RATE, detectBeats, type Beats } from '../src/audio/beats'
 import { computePeaks, readPeaks } from '../src/audio/peaks'
+import { PHRASE_BEATS, type Phrase } from '../src/audio/songMap'
 import { fadeLevel, fadePoints, planClip } from '../src/audio/schedule'
+import { applyArrangement, arrange } from '../src/state/autoMash'
 import { moveTo, setFadeIn, setFadeOut, splitClip, trimEnd, trimStart } from '../src/state/clip'
 import {
   addTrack,
@@ -72,7 +74,7 @@ describe('tracks', () => {
   })
 })
 
-const clip = { id: 'c', sourceId: 's', start: 10, offset: 2, duration: 30, fadeIn: 0, fadeOut: 0 }
+const clip = { id: 'c', sourceId: 's', start: 10, offset: 2, duration: 30, fadeIn: 0, fadeOut: 0, bassCut: false }
 
 describe('clip edits', () => {
   it('does not move before the start of the timeline', () => expect(moveTo(clip, -5).start).toBe(0))
@@ -295,5 +297,85 @@ describe('tempo', () => {
     project = placeSource(project, project.tracks[0].id, song('a', 100, { bpm: 150, firstBeat: 0.1 }))
     expect(setSongBpm(project, 'a', 75).tempo).toBe(75)
     expect(setSongBpm(two(), 'b', 50).tempo).toBe(120)
+  })
+})
+
+describe('auto mashup', () => {
+  const phrase = (index: number, bpm: number, change: Partial<Phrase> = {}): Phrase => ({
+    start: 0.1 + (index * PHRASE_BEATS * 60) / bpm,
+    low: 1,
+    mid: 1,
+    high: 1,
+    vocal: 0,
+    notes: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+    ...change,
+  })
+  const setup = (bpms: number[], change: (track: number, index: number) => Partial<Phrase> = () => ({})) => {
+    let project = emptyProject()
+    while (project.tracks.length < bpms.length) project = addTrack(project)
+    const songs = bpms.map((bpm, t) => {
+      const phrases = Array.from({ length: 12 }, (_, i) => phrase(i, bpm, change(t, i)))
+      const source = song(`song ${t}`, phrases[11].start + (PHRASE_BEATS * 60) / bpm + 1, { bpm, firstBeat: 0.1 })
+      project = placeSource(project, project.tracks[t].id, source)
+      return { trackId: project.tracks[t].id, source, phrases }
+    })
+    return { project, songs }
+  }
+
+  it('makes valid, beat-aligned pieces from both songs, starting and ending with one', () => {
+    const { project, songs } = setup([128, 120])
+    const [idea] = arrange(songs)
+    const result = applyArrangement(project, idea)
+    expect(result.tracks.every((t) => t.clips.length > 0)).toBe(true)
+    expect(idea.slots[0].size).toBe(1)
+    expect(idea.slots.at(-1)!.size).toBe(1)
+    expect(idea.slots.some((s) => s.size === 2)).toBe(true)
+    for (const track of result.tracks) {
+      const source = result.sources[track.clips[0].sourceId]
+      expect(inTempo(track, source, result.tempo)).toBe(true)
+      const sorted = [...track.clips].sort((a, b) => a.start - b.start)
+      sorted.forEach((c, i) => {
+        expect(c.offset).toBeGreaterThanOrEqual(0)
+        expect(c.offset + c.duration).toBeLessThanOrEqual(source.duration / track.speed)
+        expect(c.fadeIn + c.fadeOut).toBeLessThanOrEqual(c.duration)
+        expect(snapStart(c, track, source, result.tempo)).toBeCloseTo(c.start, 4)
+        if (i > 0) expect(c.start).toBeGreaterThanOrEqual(sorted[i - 1].start + sorted[i - 1].duration - 1e-6)
+      })
+    }
+  })
+
+  it('lets only one song have the bass at a time', () => {
+    const { songs } = setup([128, 128])
+    const { slots, tracks } = arrange(songs)[0]
+    const slotSeconds = (PHRASE_BEATS * 60) / 128
+    slots.forEach((slot, i) => {
+      const middle = (i + 0.5) * slotSeconds
+      const playing = tracks.flatMap((t) => t.clips.filter((c) => c.start < middle && c.start + c.duration > middle))
+      expect(playing).toHaveLength(slot.size)
+      expect(playing.filter((c) => !c.bassCut)).toHaveLength(1)
+    })
+  })
+
+  it('avoids two singers at once', () => {
+    const { songs } = setup([128, 128], (_, i) => ({ vocal: i % 6 < 3 ? 1 : 0 }))
+    for (const idea of arrange(songs)) {
+      const clashes = idea.slots.filter((s) => s.size === 2 && [...s].every(([x, i]) => x.phrases[i].vocal === 1))
+      expect(clashes).toHaveLength(0)
+    }
+  })
+
+  it('moves the less sung song into the key of the other', () => {
+    const lower = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, -1].map((_, n) => (n === 10 ? 1 : n === 9 ? -1 : 0))
+    const { songs } = setup([128, 128], (t) => (t === 0 ? { vocal: 0.5 } : { notes: lower }))
+    const { tracks } = arrange(songs)[0]
+    expect(tracks.find((t) => t.song === songs[0])!.semitones).toBe(0)
+    expect(tracks.find((t) => t.song === songs[1])!.semitones).toBe(2)
+  })
+
+  it('leaves out and mutes songs it cannot use', () => {
+    const { project, songs } = setup([128, 128, 90])
+    const idea = arrange(songs).find((a) => a.base === songs[0])!
+    expect(applyArrangement(project, idea).tracks.map((t) => t.muted)).toEqual([false, false, idea.tracks.length < 3])
+    expect(arrange(songs.slice(0, 1))).toEqual([])
   })
 })

@@ -57,6 +57,7 @@ export function placeSource(project: Project, trackId: string, source: Source, s
     duration: source.duration,
     fadeIn: 0,
     fadeOut: 0,
+    bassCut: false,
   }
   const placed = { ...track, speed: 1, semitones: 0, clips: [clip] }
   const next = dropUnusedSources({

@@ -124,7 +124,7 @@ export function ClipView(props: Props) {
       <FadeShade clip={clip} from={0} length={clip.fadeIn} zoom={zoom} />
       <FadeShade clip={clip} from={clip.duration - clip.fadeOut} length={clip.fadeOut} zoom={zoom} />
       <div className="clip-label">
-        {source.name} <span className="muted">starts {formatTime(clip.start, 2)}</span>
+        {source.name} <span className="muted">starts {formatTime(clip.start, 2)}{clip.bassCut && ', bass cut'}</span>
       </div>
       <div className="trim" data-drag="trimStart" title="Drag to trim the start" />
       <div className="trim end" data-drag="trimEnd" title="Drag to trim the end" />

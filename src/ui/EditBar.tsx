@@ -1,4 +1,5 @@
 import { setFadeIn, setFadeOut } from '../state/clip'
+import { autoMash, canAutoMash, dismissAutoMash, useAutoMashStatus } from '../state/runAutoMash'
 import { addTrack, findClip, projectDuration, updateClip } from '../state/project'
 import { deleteSelected, splitAtPlayhead, useSelectedClipId } from '../state/selection'
 import { commit, useProject } from '../state/store'
@@ -9,11 +10,21 @@ import { NumberField } from './NumberField'
 export function EditBar() {
   const project = useProject()
   const clip = findClip(project, useSelectedClipId())
+  const auto = useAutoMashStatus()
+  const possible = canAutoMash(project)
 
   return (
     <footer className="footer">
       <button className="button" onClick={() => commit(addTrack)}>
         + Add track
+      </button>
+      <button
+        className="button auto"
+        onClick={() => void autoMash()}
+        disabled={!possible || auto?.working}
+        title={possible ? 'Arrange your songs into a mashup you can keep editing' : 'Load songs on two tracks first'}
+      >
+        Auto mashup
       </button>
       <button
         className="button"
@@ -26,9 +37,19 @@ export function EditBar() {
       <button className="button" onClick={deleteSelected} disabled={!clip} title="Delete the selected piece (Delete)">
         Delete
       </button>
+      {auto && (auto.working || !clip) && (
+        <div className="notice" role="status">
+          {auto.message}
+          {!auto.working && (
+            <button className="icon-button" onClick={dismissAutoMash} aria-label="Dismiss message">
+              ✕
+            </button>
+          )}
+        </div>
+      )}
       {clip ? (
         <SelectedClip key={clip.id} clip={clip} source={project.sources[clip.sourceId]} />
-      ) : (
+      ) : auto ? null : (
         <span className="hint">
           Click a song to select it and place the playhead, then press S to split. Drag its edges to trim, or its top
           corners to fade.
@@ -69,6 +90,14 @@ function SelectedClip({ clip, source }: { clip: Clip; source: Source }) {
         />
         s
       </div>
+      <button
+        className="toggle"
+        aria-pressed={clip.bassCut}
+        title="Leave out the bass and kick drum, to make room for another song’s"
+        onClick={() => commit((p) => updateClip(p, clip.id, (c) => ({ ...c, bassCut: !c.bassCut })))}
+      >
+        Cut bass
+      </button>
       <div className="field" title="The tempo found in the song. Correct it here if it's wrong.">
         Song’s own tempo
         <NumberField

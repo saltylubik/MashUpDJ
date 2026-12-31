@@ -23,6 +23,7 @@ files that any web host can serve.
 - Split songs at the playhead, trim their edges, fade them in and out, and delete pieces
 - Find each song's tempo, change it without changing the pitch, and shift the key
 - Match a song to the mashup's tempo, and snap songs, cuts and trims to the beat
+- Auto mashup: arranges the loaded songs into a mashup you can keep editing
 - Undo and redo
 
 | Key | Action |
@@ -55,6 +56,11 @@ Choices worth knowing about:
   (MIT licence). The copy takes as much memory as the song.
 - **Beats.** `src/audio/beats.ts` looks for the steady pulse that fits the whole song best. It
   expects a constant tempo, so live recordings may need correcting by hand.
+- **Auto mashup.** `src/audio/songMap.ts` divides each song into blocks of 8 bars and estimates each
+  block's bass, notes and singing. `src/state/autoMash.ts` then tries many orders of those blocks and
+  scores them: matching notes and songs that run on count in favour, two singers at once count
+  against. Only one song keeps its bass at a time. The singing estimate is a rule of thumb, and
+  songs can't be separated into voice and instruments.
 - **Waveforms.** Drawn from a small summary of each song, and only for the part on screen.
 - **Limiter.** Loud songs added together would distort, so the mix passes through a limiter.
 

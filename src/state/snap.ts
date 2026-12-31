@@ -1,20 +1,8 @@
-import { useSyncExternalStore } from 'react'
+import { createStore } from './createStore'
 
 // A way of working rather than part of the mashup, so undo leaves it alone.
-let snapping = true
-const listeners = new Set<() => void>()
+const snapping = createStore(true)
 
-export const isSnapping = () => snapping
-
-export function toggleSnapping() {
-  snapping = !snapping
-  listeners.forEach((listener) => listener())
-}
-
-export const useSnapping = () =>
-  useSyncExternalStore((listener) => {
-    listeners.add(listener)
-    return () => {
-      listeners.delete(listener)
-    }
-  }, isSnapping)
+export const isSnapping = snapping.get
+export const useSnapping = snapping.use
+export const toggleSnapping = () => snapping.set(!snapping.get())
